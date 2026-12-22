@@ -12,7 +12,7 @@
 //
 // Null Snap never connects to the internet unless you check for updates.
 (function buildNullSnap(thisObj) {
-    var scriptversion = "1.0.0";
+    var scriptversion = "1.0.1";
     // OS detection for dynamic UI tooltips
     var isMac = ($.os.indexOf("Mac") !== -1);
     var modCtrl = isMac ? "Cmd" : "Ctrl";

@@ -12,7 +12,7 @@
 //
 // Anchor Snap never connects to the internet unless you check for updates.
 (function buildAnchorSnap(thisObj) {
-    var scriptversion = "1.0.0";
+    var scriptversion = "1.0.1";
 
     // -------------------------------------------------------------------
     // Environment / platform helpers
