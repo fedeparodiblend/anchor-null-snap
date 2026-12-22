@@ -12,7 +12,7 @@
 //
 // Anchor Snap never connects to the internet unless you check for updates.
 (function buildAnchorSnap(thisObj) {
-    var scriptversion = "1.0.1";
+    var scriptversion = "1.0.2";
 
     // -------------------------------------------------------------------
     // Environment / platform helpers
@@ -58,7 +58,7 @@
 
     // -------------------------------------------------------------------
     // Persisted preferences (grid icon size, accent color, grid alignment,
-    // whether Accurate Alpha Bounds ignore effects)
+    // whether True Alpha Bounds ignore effects)
     // -------------------------------------------------------------------
     var PREF_SECTION = "AnchorSnap_Settings";
     var DEFAULT_SIZE = 24;
@@ -252,7 +252,7 @@
         ].join("\n");
     }
 
-    function getBoundingBox(layer, useAlphaBounds, stats, helperShapeProp) {
+    function getBoundingBox(layer, useAlphaBounds, helperShapeProp) {
         var comp = layer.containingComp;
         var currentTime = comp.time;
         var boundingBox = { valid: false, left: 0, top: 0, width: 0, height: 0 };
@@ -360,7 +360,7 @@
     }
 
     // -------------------------------------------------------------------
-    // NullSnap compatibility: NullSnap nulls expose their anchor as an
+    // Null Snap compatibility: Null Snap nulls expose their anchor as an
     // "Anchor Point" dropdown instead of the anchor property. It lives either
     // in the "Null Snap" pseudo effect (match name starting with
     // "Pseudo/NullSnap") or, on older nulls, in its own "Anchor Point" effect.
@@ -391,7 +391,7 @@
 
     // Returns false (instead of throwing) when there's no matching effect,
     // so callers can fall back to the normal anchor-math path.
-    function trySetNullSnapAnchorDropdown(layer, anchorId, stats) {
+    function trySetNullSnapAnchorDropdown(layer, anchorId) {
         try {
             var idx = NULLSNAP_ANCHOR_INDEX[anchorId];
             if (!idx) return false;
@@ -409,15 +409,12 @@
                     }
                 }
                 if (fx.name === "Anchor Point") {
-                    // if (stats) stats.anchorEffects++; // (disabled) performance report
                     var valueProp = (typeof fx.numProperties === "number") ? fx.property(1) : fx;
                     valueProp.setValue(idx);
                     return true;
                 }
             }
-        } catch (e) {
-            // if (stats) stats.lastError = e.toString(); // (disabled) performance report
-        }
+        } catch (e) {}
         return false;
     }
 
@@ -476,11 +473,6 @@
     // one; a layer that fails is reported without stopping the rest.
     // -------------------------------------------------------------------
     function handleAnchorClick(anchorId) {
-        // Performance report is disabled for release. Uncomment this line
-        // plus the report block at the end of this function to time runs.
-        // var execStartTime = new Date().getTime();
-        var debugStats = { nullSnaps: 0, anchorEffects: 0 };
-
         var comp = app.project.activeItem;
         if (!comp || !(comp instanceof CompItem)) {
             alert("Anchor Snap: select or open a composition first.");
@@ -627,7 +619,6 @@
             // can't be set, the regular path below is used. Shift+Click always
             // uses the regular path, as on any other layer.
             if (isNullLayer && !shiftHeld) {
-                // debugStats.nullSnaps++; // (disabled) performance report
                 var children = getChildren(layer);
                 var childrenOldWorld = getWorldAnchors(children);
 
@@ -641,7 +632,7 @@
                     }
                 }
 
-                var nullBounds = getBoundingBox(layer, false, debugStats, helperShapeProp);
+                var nullBounds = getBoundingBox(layer, false, helperShapeProp);
                 if (nullBounds.valid) {
                     var targetLocal = getBoundsPoint(nullBounds, anchorId);
                     var tempNullFx = null;
@@ -657,7 +648,7 @@
                         try { layer.property("ADBE Effect Parade").property("AnchorSnap_TempPos").remove(); } catch (e) {}
                     }
 
-                    if (trySetNullSnapAnchorDropdown(layer, anchorId, debugStats)) {
+                    if (trySetNullSnapAnchorDropdown(layer, anchorId)) {
                         applyPositionDelta(transformGroup, posProp, is3D, [
                             preChangeWorldPos[0] - oldP[0],
                             preChangeWorldPos[1] - oldP[1],
@@ -677,7 +668,7 @@
                 targetComp = getBoundsPoint({ left: 0, top: 0, width: compW, height: compH }, anchorId);
             } else {
                 var useAlpha = ctrlHeld && !isNullLayer;
-                var bounds = getBoundingBox(layer, useAlpha, debugStats, helperShapeProp);
+                var bounds = getBoundingBox(layer, useAlpha, helperShapeProp);
                 if (!bounds.valid) return;
                 if (useAlpha && bounds.alphaEmpty) emptyAlphaLayers.push(layer.name);
                 targetLayer = getBoundsPoint(bounds, anchorId);
@@ -807,23 +798,17 @@
         if (emptyAlphaLayers.length) notes.push("No pixels with alpha were detected in: " + emptyAlphaLayers.join(", ") + ".\nTheir layer bounds were used instead.");
         if (failedLayers.length) notes.push("These layers could not be snapped:\n" + failedLayers.join("\n"));
         if (notes.length) alert("Anchor Snap: " + notes.join("\n\n"), "Anchor Snap");
-
-        // Performance report (disabled). Uncomment along with
-        // execStartTime above and the stats++ lines to measure runs.
-        // var execEndTime = new Date().getTime();
-        // var reportMsg = "Execution time: " + (execEndTime - execStartTime) + " ms\n" +
-        //                 "NullSnap layers: " + debugStats.nullSnaps;
-        // alert(reportMsg);
     }
 
     // -------------------------------------------------------------------
     // Updates
     // -------------------------------------------------------------------
-    // The script only goes online when the user clicks "check for updates" in the
-    // About window. It reads version.json from the latest GitHub release and, if there is a newer
-    // version and the user accepts, downloads it, checks that it is complete and
-    // writes it over this file. Transfers use curl (included in macOS and
-    // Windows 10 or later) because ExtendScript's Socket has no HTTPS support.
+    // The script only goes online when the user clicks "check for updates" in
+    // the About window. It reads version.json from the latest GitHub release
+    // and, if there is a newer version and the user accepts, downloads it,
+    // checks that it is complete and writes it over this file. Transfers use
+    // curl (included in macOS and Windows 10 or later) because ExtendScript's
+    // Socket has no HTTPS support.
     var SCRIPT_NAME = "Anchor Snap";
     var SCRIPT_ID = "AnchorSnap"; // Name of the release asset and of the entry in version.json.
     var SCRIPT_FILE = new File($.fileName);
@@ -1219,7 +1204,7 @@
 
         var chkIgnoreEffects = alphaPanel.add("checkbox", undefined, "Ignore effects (shadows, glows, blurs\u2026)");
         chkIgnoreEffects.value = currentIgnoreEffects;
-        chkIgnoreEffects.helpTip = "Measure Accurate Alpha Bounds without effects such as shadows or glows. Masks always count.";
+        chkIgnoreEffects.helpTip = "Measure True Alpha Bounds without effects such as shadows or glows. Masks always count.";
         chkIgnoreEffects.onClick = function() { currentIgnoreEffects = this.value; };
 
         var btnGroup = prefWin.add("group");
@@ -1279,7 +1264,7 @@
             btn.onDraw = drawAnchorButton;
 
             btn.helpTip = "Click: Simple Layer Bounds\n" +
-                          modCtrl + "+Click: Accurate Alpha Bounds\n" +
+                          modCtrl + "+Click: True Alpha Bounds\n" +
                           "Shift+Click: Composition Bounds\n" +
                           modAlt + "+Click: Settings";
 

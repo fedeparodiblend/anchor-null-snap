@@ -12,13 +12,19 @@
 //
 // Null Snap never connects to the internet unless you check for updates.
 (function buildNullSnap(thisObj) {
-    var scriptversion = "1.0.1";
-    // OS detection for dynamic UI tooltips
+    var scriptversion = "1.0.2";
+
+    // -------------------------------------------------------------------
+    // Environment / platform helpers
+    // -------------------------------------------------------------------
     var isMac = ($.os.indexOf("Mac") !== -1);
     var modCtrl = isMac ? "Cmd" : "Ctrl";
     var modAlt = isMac ? "Option" : "Alt";
 
-    // Runs docked if launched from Window > Extensions, otherwise as a floating palette
+    // -------------------------------------------------------------------
+    // Panel / window bootstrap: docked when opened from the Window menu,
+    // otherwise a floating palette.
+    // -------------------------------------------------------------------
     var isPanel = (thisObj instanceof Panel);
     var win = isPanel ? thisObj : new Window("palette", "Null Snap", undefined, {resizeable: true});
     win.orientation = "column";
@@ -27,6 +33,9 @@
     win.margins = 0;
     win.minimumSize = isPanel ? [40, 40] : [180, 40];
 
+    // -------------------------------------------------------------------
+    // Color conversion helpers (used by the accent-color preference)
+    // -------------------------------------------------------------------
     function hexToRgb(hex) {
         hex = hex.replace(/^#/, "");
         if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
@@ -47,9 +56,9 @@
                      (b.length === 1 ? "0" + b : b);
     }
 
-    // Standard After Effects label colors in RGB (with Alpha channel)
+    // After Effects' default label colors as [r, g, b, a], indexed by label number.
     var AE_LABEL_COLORS = [
-        [0.5, 0.5, 0.5, 1],    // 0: None (Exact 50% Gray)
+        [0.5, 0.5, 0.5, 1],    // 0: None (50% gray)
         [0.71, 0.22, 0.22, 1], // 1: Red
         [0.89, 0.86, 0.21, 1], // 2: Yellow
         [0.39, 0.77, 0.69, 1], // 3: Aqua
@@ -68,7 +77,9 @@
         [0.33, 0.58, 0.33, 1]  // 16: Dark Green
     ];
 
-    // --- PREFERENCES SETUP ---
+    // -------------------------------------------------------------------
+    // Persisted preferences
+    // -------------------------------------------------------------------
     var PREF_SECTION = "NullSnap_Settings";
     var DEFAULT_SIZE = 24;
     var DEFAULT_COLOR = [0.176, 0.549, 0.922, 1];
@@ -151,7 +162,9 @@
         app.settings.saveSetting(PREF_SECTION, "TrueAlphaIgnoreEffects", currentIgnoreEffects.toString());
     }
 
-    // --- BOUNDS LOGIC ---
+    // -------------------------------------------------------------------
+    // Options of the null's "Anchor Point" dropdown and default size
+    // -------------------------------------------------------------------
     var ANCHOR_LABELS = [
         "Top Left", "Top Center", "Top Right",
         "Mid Left", "Center", "Mid Right",
@@ -829,7 +842,7 @@
         "\x00\x00\x00\x00\x00\x00pgui\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" +
         "\x00\x00\x00";
 
-    function createAnchorNull(comp, anchorId, positionValue, is3D, baseName, isSubNull, finalLabelColorIdx) {
+    function createAnchorNull(comp, anchorId, positionValue, is3D, baseName, finalLabelColorIdx) {
         var intendedName = uniqueLayerName(comp, baseName);
 
         var newNull = comp.layers.addShape();
@@ -990,7 +1003,6 @@
                 positionValue,
                 is3D,
                 baseNullName,
-                hasSharedParent,
                 finalLabelIdx
             );
 
@@ -1045,11 +1057,12 @@
     // -------------------------------------------------------------------
     // Updates
     // -------------------------------------------------------------------
-    // The script only goes online when the user clicks "check for updates" in the
-    // About window. It reads version.json from the latest GitHub release and, if there is a newer
-    // version and the user accepts, downloads it, checks that it is complete and
-    // writes it over this file. Transfers use curl (included in macOS and
-    // Windows 10 or later) because ExtendScript's Socket has no HTTPS support.
+    // The script only goes online when the user clicks "check for updates" in
+    // the About window. It reads version.json from the latest GitHub release
+    // and, if there is a newer version and the user accepts, downloads it,
+    // checks that it is complete and writes it over this file. Transfers use
+    // curl (included in macOS and Windows 10 or later) because ExtendScript's
+    // Socket has no HTTPS support.
     var SCRIPT_NAME = "Null Snap";
     var SCRIPT_ID = "NullSnap"; // Name of the release asset and of the entry in version.json.
     var SCRIPT_FILE = new File($.fileName);
@@ -1259,7 +1272,9 @@
         aboutWin.show();
     }
 
-    // --- SETTINGS HANDLER ---
+    // -------------------------------------------------------------------
+    // Preferences dialog
+    // -------------------------------------------------------------------
     function showSettingsWindow() {
         var prefWin = new Window("dialog", "Preferences");
         prefWin.orientation = "column";
@@ -1440,7 +1455,7 @@
 
         var chkIgnoreEffects = alphaPanel.add("checkbox", undefined, "Ignore effects (shadows, glows, blurs\u2026)");
         chkIgnoreEffects.value = currentIgnoreEffects;
-        chkIgnoreEffects.helpTip = "Measure Accurate Alpha Bounds without effects such as shadows or glows. Masks always count.";
+        chkIgnoreEffects.helpTip = "Measure True Alpha Bounds without effects such as shadows or glows. Masks always count.";
         chkIgnoreEffects.onClick = function() { currentIgnoreEffects = this.value; };
 
         var btnGroup = prefWin.add("group");
@@ -1612,7 +1627,7 @@
             btn.onDraw = drawAnchorButton;
 
             btn.helpTip = "Click: Selection Bounds\n" +
-                          modCtrl + "+Click: Accurate Alpha Bounds\n" +
+                          modCtrl + "+Click: True Alpha Bounds\n" +
                           "Shift+Click: Composition Bounds\n" +
                           modAlt + "+Click: Settings";
 

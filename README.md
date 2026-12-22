@@ -15,7 +15,7 @@ Two small panels for Adobe After Effects, built around the same 3×3 grid.
 | Click a point of the grid with | Bounds used |
 |---|---|
 | Nothing else | The layer or selection bounds |
-| Cmd (Mac) / Ctrl (Windows) | The visible pixels, taking masks and transparency into account |
+| Cmd (Mac) / Ctrl (Windows) | True Alpha: the visible pixels, taking masks and transparency into account |
 | Shift | The composition |
 
 Option / Alt + click, or the gear button, opens the preferences.
@@ -33,6 +33,12 @@ Turn on **Allow Scripts to Write Files and Access Network** in After Effects' Sc
 Open the preferences, click **⋯** and then **check for updates**. If there is a new version, the panel can download and install it for you.
 
 Anchor Snap and Null Snap never connect to the internet unless you check for updates.
+
+## Known limitations
+
+- True Alpha doesn't take track mattes into account.
+- If Position or Anchor Point has an expression, a layer may move when Anchor Snap changes its anchor point.
+- If Rotation or Scale is animated, the layer is only guaranteed to stay in place at the current frame.
 
 ## Help
 
