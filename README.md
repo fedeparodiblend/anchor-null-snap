@@ -5,6 +5,11 @@ Two small panels for Adobe After Effects, built around the same 3×3 grid.
 - **Anchor Snap** moves the anchor point of the selected layers to a corner, side or the center of their bounds. The layers stay where they are, even with keyframed Position.
 - **Null Snap** creates a null at that point of the selection and parents the layers to it. Its anchor point, size and visibility stay editable in Effect Controls.
 
+<p>
+  <img src="images/anchor-snap.png" width="226" alt="Anchor Snap panel: a 3×3 grid of corner, side and center icons">
+  <img src="images/null-snap.png" width="226" alt="Null Snap panel: a 3×3 grid with a square on each anchor point">
+</p>
+
 ## How to use them
 
 | Click a point of the grid with | Bounds used |
